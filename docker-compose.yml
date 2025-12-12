@@ -1,0 +1,41 @@
+services:
+  unifi-db:
+    image: docker.io/mongo:7.0.15
+    container_name: unifi-db
+    restart: unless-stopped
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=root
+      - MONGO_INITDB_ROOT_PASSWORD=RootPass-ChangeMe
+      - MONGO_USER=unifi
+      - MONGO_PASS=UnifiPass-ChangeMe
+      - MONGO_DBNAME=unifi
+      - MONGO_AUTHSOURCE=admin
+    volumes:
+      - ./data:/data/db
+      - ./init-mongo.sh:/docker-entrypoint-initdb.d/init-mongo.sh:ro
+
+  unifi:
+    image: lscr.io/linuxserver/unifi-network-application:latest
+    container_name: unifi-network-application
+    restart: unless-stopped
+    depends_on:
+      - unifi-db
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/Sao_Paulo
+      - MONGO_USER=unifi
+      - MONGO_PASS=UnifiPass-ChangeMe
+      - MONGO_HOST=unifi-db
+      - MONGO_PORT=27017
+      - MONGO_DBNAME=unifi
+      - MONGO_AUTHSOURCE=admin
+      - MEM_LIMIT=1024
+      - MEM_STARTUP=1024
+    volumes:
+      - ./config:/config
+    ports:
+      - 8443:8443
+      - 8080:8080
+      - 3478:3478/udp
+      - 10001:10001/udp
